@@ -40,7 +40,7 @@ def at_most(value, threshold):
     return value <= threshold or math.isclose(value, threshold, rel_tol=1e-12, abs_tol=0.0)
 
 
-def validate_run(run, label):
+def validate_run(run, label, *, allow_zero_samples=False):
     object_value(run, label)
     workload = object_value(run.get("workload"), f"{label}.workload")
     require(WORKLOAD_KEYS <= workload.keys(), f"{label}.workload lacks required metadata")
@@ -50,7 +50,7 @@ def validate_run(run, label):
         require(number(workload[key], f"{label}.workload.{key}") > 0, f"{label}.workload.{key} must be positive")
     samples = count(run.get("sample_count"), f"{label}.sample_count")
     errors = count(run.get("error_count"), f"{label}.error_count")
-    require(samples > 0 and errors <= samples, f"{label} requires 0 <= errors <= positive sample count")
+    require(errors <= samples and (samples > 0 or allow_zero_samples), f"{label} requires 0 <= errors <= sample count and positive samples for a single-run comparison")
     metrics = object_value(run.get("metrics"), f"{label}.metrics")
     for name, metric in metrics.items():
         object_value(metric, f"{label}.{name}")
@@ -59,10 +59,7 @@ def validate_run(run, label):
     return workload, samples, errors, metrics
 
 
-def compare(baseline, candidate, gates):
-    before_workload, before_n, before_errors, before_metrics = validate_run(baseline, "baseline")
-    after_workload, after_n, after_errors, after_metrics = validate_run(candidate, "candidate")
-    require(before_workload == after_workload, "workload metadata must match exactly")
+def validate_gates(gates):
     object_value(gates, "gates")
     min_samples = count(gates.get("min_sample_count"), "min_sample_count")
     require(min_samples > 0, "min_sample_count must be positive")
@@ -71,6 +68,22 @@ def compare(baseline, candidate, gates):
     require(error_budget <= 100 and error_increase_budget <= 100, "error rate thresholds must be <= 100")
     rules = object_value(gates.get("metrics"), "gates.metrics")
     require(bool(rules), "at least one metric gate is required")
+
+    for name, rule in rules.items():
+        object_value(rule, f"gates.{name}")
+        unit = rule.get("unit")
+        require(isinstance(unit, str) and unit.strip(), f"gate {name} requires unit")
+        require(rule.get("direction") in ("lower", "higher"), f"invalid direction for {name}")
+        number(rule.get("budget"), f"{name}.budget")
+        number(rule.get("max_regression_pct"), f"{name}.max_regression_pct")
+    return min_samples, error_budget, error_increase_budget, rules
+
+
+def compare(baseline, candidate, gates):
+    before_workload, before_n, before_errors, before_metrics = validate_run(baseline, "baseline")
+    after_workload, after_n, after_errors, after_metrics = validate_run(candidate, "candidate")
+    require(before_workload == after_workload, "workload metadata must match exactly")
+    min_samples, error_budget, error_increase_budget, rules = validate_gates(gates)
 
     before_error_rate = before_errors / before_n * 100
     after_error_rate = after_errors / after_n * 100
@@ -82,15 +95,12 @@ def compare(baseline, candidate, gates):
     }
     results = {}
     for name, rule in rules.items():
-        object_value(rule, f"gates.{name}")
         require(name in before_metrics and name in after_metrics, f"missing required metric {name}")
         unit = rule.get("unit")
-        require(isinstance(unit, str) and unit.strip(), f"gate {name} requires unit")
         require(before_metrics[name]["unit"] == after_metrics[name]["unit"] == unit, f"unit mismatch for {name}")
         direction = rule.get("direction")
-        require(direction in ("lower", "higher"), f"invalid direction for {name}")
-        budget = number(rule.get("budget"), f"{name}.budget")
-        tolerance = number(rule.get("max_regression_pct"), f"{name}.max_regression_pct")
+        budget = rule["budget"]
+        tolerance = rule["max_regression_pct"]
         before = before_metrics[name]["value"]
         after = after_metrics[name]["value"]
         delta = after - before
@@ -117,13 +127,33 @@ def compare(baseline, candidate, gates):
     }
 
 
+def unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        require(key not in result, f"duplicate JSON key {key}")
+        result[key] = value
+    return result
+
+
+def invalid_constant(token):
+    raise ValueError(f"invalid JSON numeric constant {token}")
+
+
+def read_json(path):
+    return json.loads(
+        path.read_text(encoding="utf-8"),
+        object_pairs_hook=unique_object,
+        parse_constant=invalid_constant,
+    )
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("baseline", "candidate", "gates"):
         parser.add_argument(name, type=Path)
     args = parser.parse_args(argv)
     try:
-        data = [json.loads(path.read_text(encoding="utf-8")) for path in (args.baseline, args.candidate, args.gates)]
+        data = [read_json(path) for path in (args.baseline, args.candidate, args.gates)]
         result = compare(*data)
         print(json.dumps(result, indent=2, allow_nan=False))
         return 0 if result["passed"] else 1

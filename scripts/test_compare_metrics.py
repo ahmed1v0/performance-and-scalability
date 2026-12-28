@@ -118,6 +118,10 @@ class MetricGateTests(unittest.TestCase):
                 self.assertEqual(main(args), 1)
                 paths[1].write_text("invalid JSON", encoding="utf-8")
                 self.assertEqual(main(args), 2)
+                paths[1].write_text('{"sample_count":1,"sample_count":1000}', encoding="utf-8")
+                self.assertEqual(main(args), 2)
+                paths[1].write_text('{"sample_count":NaN}', encoding="utf-8")
+                self.assertEqual(main(args), 2)
 
     def test_error_count_cannot_exceed_attempts(self):
         base, candidate, gates = fixture()
