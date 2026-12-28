@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
 """Offline tests for the metric gate evaluator; uses the standard library."""
 import copy
+import contextlib
+import io
+import json
+import tempfile
+from pathlib import Path
 import unittest
-from compare_metrics import compare
+from compare_metrics import compare, main
 
 
 def fixture():
@@ -92,6 +97,27 @@ class MetricGateTests(unittest.TestCase):
                 candidate["metrics"]["p95"]["value"] = value
                 with self.assertRaises(ValueError):
                     compare(base, candidate, gates)
+
+    def test_inclusive_error_gate_with_rounding(self):
+        base, candidate, gates = fixture()
+        base["error_count"] = 6
+        candidate["error_count"] = 8
+        self.assertTrue(compare(base, candidate, gates)["checks"]["error_rate_increase"])
+
+    def test_cli_exit_codes(self):
+        base, candidate, gates = fixture()
+        with tempfile.TemporaryDirectory() as directory:
+            paths = [Path(directory) / f"{name}.json" for name in ("baseline", "candidate", "gates")]
+            for path, data in zip(paths, (base, candidate, gates)):
+                path.write_text(json.dumps(data), encoding="utf-8")
+            args = [str(path) for path in paths]
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(main(args), 0)
+                candidate["metrics"]["p95"]["value"] = 300
+                paths[1].write_text(json.dumps(candidate), encoding="utf-8")
+                self.assertEqual(main(args), 1)
+                paths[1].write_text("invalid JSON", encoding="utf-8")
+                self.assertEqual(main(args), 2)
 
     def test_error_count_cannot_exceed_attempts(self):
         base, candidate, gates = fixture()

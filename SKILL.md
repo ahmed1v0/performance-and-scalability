@@ -28,7 +28,7 @@ Respect requested scope, repository conventions, existing architecture, and bran
 
 ## Select playbooks
 
-For a full audit read all five domain playbooks and the measurement guide. For targeted investigations, read the measurement guide and only the relevant domain(s); follow the critical path across boundaries as evidence requires.
+For a full audit read the measurement guide, all four domain playbooks, and the reporting reference. For targeted investigations, read the measurement guide and only the relevant domain(s); follow the critical path across boundaries as evidence requires.
 
 | Playbook | Coverage |
 | --- | --- |

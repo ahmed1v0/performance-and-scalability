@@ -10,7 +10,7 @@ python3 scripts/compare_metrics.py --help
 python3 scripts/test_compare_metrics.py
 ```
 
-Run files use identical workload metadata (include arrival rate, concurrency, cache state, measurement boundary, dataset, environment and run duration; exclude version/timestamp so candidate can change). The workload object must be nonempty and contain all required keys. Record total request attempts and errors; measure throughput across identical steady-state windows. Metric units and direction must match both runs. Metric values must be finite, non-negative numbers, and units must be explicit. Additional metrics may be included.
+Run files use identical workload metadata (include arrival rate, concurrency, cache state, measurement boundary, dataset, environment and run duration; exclude version/timestamp so candidate can change). The workload object must be nonempty and contain all required keys. Record total request attempts and errors; measure throughput across identical steady-state windows. Metric units must match both runs and the gate; direction is declared by the gate. Metric values must be finite, non-negative numbers, and units must be explicit. Additional metrics may be included.
 
 Example baseline and candidate schema:
 

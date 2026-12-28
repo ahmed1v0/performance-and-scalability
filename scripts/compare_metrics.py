@@ -35,6 +35,11 @@ def object_value(value, label):
     return value
 
 
+def at_most(value, threshold):
+    """Avoid binary rounding artifacts at an explicitly inclusive boundary."""
+    return value <= threshold or math.isclose(value, threshold, rel_tol=1e-12, abs_tol=0.0)
+
+
 def validate_run(run, label):
     object_value(run, label)
     workload = object_value(run.get("workload"), f"{label}.workload")
@@ -72,8 +77,8 @@ def compare(baseline, candidate, gates):
     error_increase = after_error_rate - before_error_rate
     checks = {
         "minimum_samples": min(before_n, after_n) >= min_samples,
-        "absolute_error_rate": after_error_rate <= error_budget,
-        "error_rate_increase": error_increase <= error_increase_budget,
+        "absolute_error_rate": at_most(after_error_rate, error_budget),
+        "error_rate_increase": at_most(error_increase, error_increase_budget),
     }
     results = {}
     for name, rule in rules.items():
@@ -92,7 +97,7 @@ def compare(baseline, candidate, gates):
         worse_delta = delta if direction == "lower" else -delta
         regression = worse_delta / before * 100 if before else None
         require(regression is None or math.isfinite(regression), f"percentage overflow for {name}")
-        regression_pass = regression <= tolerance if regression is not None else worse_delta <= 0
+        regression_pass = at_most(regression, tolerance) if regression is not None else worse_delta <= 0
         budget_pass = after <= budget if direction == "lower" else after >= budget
         results[name] = {
             "unit": unit, "baseline": before, "candidate": after, "delta": delta,
