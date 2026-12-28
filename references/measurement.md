@@ -29,7 +29,7 @@
 - **Stress:** step beyond planned capacity only in an authorized isolated environment; identify saturation knee, overload behavior, throttling, downstream pressure and recovery. Stop at agreed safety thresholds, avoid real payment/email side effects.
 - **Endurance (soak):** sustain a realistic workload long enough to detect leaks, pool/connection exhaustion, queue growth, disk/log accumulation, GC, cache churn and resource drift.
 - **Spike/recovery:** test bursts, cold caches, autoscaling lag, dependency failures and restart/recovery when relevant. Verify bounded queues, deadlines, retries and graceful degradation.
-- Choose a tool the repository already uses or supports (e.g., k6, JMeter, Locust, browser automation, BenchmarkDotNet for isolated .NET code). Separate load generator resources, seed representative data, isolate from real users, and document limits. Compare like-for-like runs rather than claiming a single benchmark is universal.
+- For high-impact or capacity claims, use the benchmark-campaigns.md procedure to predefine independent paired runs, offered/drop accounting and release gates. Choose a tool the repository already uses or supports (e.g., k6, JMeter, Locust, browser automation, BenchmarkDotNet for isolated .NET code). Separate load generator resources, seed representative data, isolate from real users, and document limits. Compare like-for-like runs rather than claiming a single benchmark is universal.
 
 **Verify:** check achieved load vs requested load, sample sizes, ramp/warmup, errors including uncompleted arrivals, stability over time, resource/cost limits and correctness. Preserve reproducible scripts and results without secrets.
 
