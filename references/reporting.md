@@ -40,6 +40,8 @@ For a full audit include every ID exactly once. Status: **confirmed issue**, **v
 | 30 | Load/stress/soak testing |
 | 31 | Budgets, SLOs and regression gates |
 
+For broad platform audits, screen conditional extension scope A01–A12 in advanced-workloads.md. Record each as applicable, not applicable (with rationale), or unknown (with evidence needed); assess applicable extensions using the same finding statuses. This complements rather than duplicates the 31-control ledger.
+
 Finding record:
 - ID and concise symptom; status, severity, confidence.
 - Affected journey and users; exact code/config location or metric/query/trace reference.
@@ -58,12 +60,12 @@ Prioritize verified correctness/security blockers and outages before performance
 | --- | --- | --- | --- | --- | --- |
 | [metric + unit] | [measured] | [measured] | [absolute/%] | [agreed] | [pass/fail/unverified] |
 
-Include environment/build, workload ID and parameters, duration, runs, sample counts, achieved rate, errors and resource/cost impact. Report correctness and security regression suite results separately. For missing measurements state blockers and exact reproducible commands; never treat missing data as zero or a pass.
+Include environment/build, workload ID and parameters, duration, runs, sample counts, offered/started/successful rate and dropped/failed work for open-loop testing, errors and resource/cost impact. For repeated campaigns preserve every pair outcome, report latency ranges and worst observed values without averaging percentiles, and distinguish metric gate pass from release readiness. Report correctness and security regression suite results separately. For missing measurements state blockers and exact reproducible commands; never treat missing data as zero or a pass.
 
 Regression checks to select based on change:
 - Functional contracts and expected results; authorization, tenant boundaries, data freshness, audit, accessibility.
 - Concurrency, cancellation, ordering, idempotency, error/fallback behavior, migration/rollback, restart and recovery.
-- Performance: controlled same-workload baseline vs candidate, budgets, error rate, achieved rate, resource saturation, representative datasets.
+- Performance: controlled same-workload baseline vs candidate, independent repeats for high-impact work, budgets, offered/achieved/successful rates and drops, error rate, resource saturation, representative datasets. Gate AI quality and cost per quality-passing task if relevant.
 - Release: staged rollout only if authorized; rollback triggers and mechanism, alerting, owner and post-rollout observation.
 
 ## Handoff
